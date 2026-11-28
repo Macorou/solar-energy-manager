@@ -99,8 +99,11 @@ class Dispatcher:
                 and meter_ok and before is not None and before<=20)
             charger_stop=bool(config and config.kind=='charger' and not desired and record['action']=='suspend')
             status_seen=state.status_received_at or state.status_measured_at
+            # A car that pauses by itself (full, 2026-11-28) keeps the Wallbox in SuspendedEV after
+            # the 0 A profile: a fresh pause with a checked zero proves the stop as well. Should
+            # the car draw again, the engine sends the stop again (and RemoteStop if ignored).
             native_charger_stop=bool(charger_stop and state.connected and not state.fault
-                and (state.observed_state=='SuspendedEVSE' or state.transaction_active is False)
+                and (state.observed_state in ('SuspendedEVSE','SuspendedEV') or state.transaction_active is False)
                 and state.start_pending is False
                 and state.observed_state in ('Available','Preparing','SuspendedEV','SuspendedEVSE','Finishing')
                 and state.status_measured_at and state.status_measured_at<=snapshot.at

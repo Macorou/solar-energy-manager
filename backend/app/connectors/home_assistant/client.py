@@ -39,7 +39,10 @@ class HomeAssistantSource:
                 headers={'Authorization': 'Bearer '+self.token})
             response.raise_for_status()
             self.states = {state['entity_id']: state for state in response.json()}
-            self.received = {entity_id: utcnow() for entity_id in self.states}
+            # One read, one time: stamped one by one, the grid could come microseconds « before »
+            # a heater meter of the same read and refuse the frame confirming its stop (2026-11-29).
+            read_at = utcnow()
+            self.received = {entity_id: read_at for entity_id in self.states}
             required = [self.config.grid_entity] + list(self.config.device_power_entities.values())
             if not self.config.grid_entity or any(entity not in self.states for entity in required):
                 raise ValueError('Mesures configurées introuvables')
